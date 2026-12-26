@@ -1,37 +1,136 @@
-import { useState } from 'react'
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react'
-import { profile, projects, skillGroups } from './data/profile'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { ArrowDown, ArrowDownRight, ArrowUpRight, Menu, MoveUpRight, X } from 'lucide-react'
+import { explorations, profile, projects, skillGroups } from './data/profile'
 
-const links = [['About', '#about'], ['Work', '#work'], ['Toolkit', '#toolkit'], ['Beyond', '#beyond'], ['Contact', '#contact']]
+const AvatarScene = lazy(() => import('./AvatarScene'))
+const SkillScene = lazy(() => import('./SkillScene'))
+
+const navigation = [
+  { number: '01', label: 'About', href: '#about' },
+  { number: '02', label: 'Projects', href: '#work' },
+  { number: '03', label: 'Skills', href: '#skills' },
+  { number: '04', label: 'Explore', href: '#explore' },
+  { number: '05', label: 'Contact', href: '#contact' },
+]
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [activeSkills, setActiveSkills] = useState('Build')
+  const [activeGroup, setActiveGroup] = useState(0)
+  const [avatarSceneActive, setAvatarSceneActive] = useState(false)
+  const [skillsSceneActive, setSkillsSceneActive] = useState(false)
+
+  useEffect(() => {
+    const nodes = document.querySelectorAll<HTMLElement>('.reveal')
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' })
+    nodes.forEach((node) => observer.observe(node))
+    const skillsScene = document.querySelector('.skills-visual')
+    const heroScene = document.querySelector('.hero')
+    const heroSceneObserver = new IntersectionObserver((entries) => {
+      setAvatarSceneActive(entries.some((entry) => entry.isIntersecting))
+    }, { rootMargin: '180px' })
+    if (heroScene) heroSceneObserver.observe(heroScene)
+    const sceneObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setSkillsSceneActive(true)
+        sceneObserver.disconnect()
+      }
+    }, { rootMargin: '160px' })
+    if (skillsScene) sceneObserver.observe(skillsScene)
+
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      document.documentElement.style.setProperty('--scroll-progress', `${max > 0 ? window.scrollY / max * 100 : 0}%`)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      observer.disconnect()
+      heroSceneObserver.disconnect()
+      sceneObserver.disconnect()
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [])
+
   return <>
-    <a className="skip" href="#main">Skip to content</a>
-    <header className="topbar">
-      <a className="brand" href="#top" aria-label="Shivam Patel, home"><span className="brand-mark">sp</span><span>SHIVAM<br/>PATEL</span></a>
-      <span className="top-note">PORTFOLIO / 2025—26</span>
-      <button className="menu-toggle" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
-      <nav className={menuOpen ? 'nav open' : 'nav'} aria-label="Main navigation">{links.map(([label, href], i) => <a key={href} href={href} onClick={() => setMenuOpen(false)}><sup>0{i + 1}</sup>{label}</a>)}</nav>
+    <div className="reading-line" aria-hidden="true" />
+    <a className="skip-link" href="#main">Skip to content</a>
+
+    <header className="site-header">
+      <a className="wordmark" href="#top" aria-label="Shivam Patel home"><span className="wordmark-icon">sp</span><span className="wordmark-name">SHIVAM PATEL<small>DEVELOPER / BUILDER</small></span></a>
+      <span className="header-coordinate">PORTFOLIO — 2026</span>
+      <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X/> : <Menu/>}</button>
+      <nav className={menuOpen ? 'site-nav is-open' : 'site-nav'} aria-label="Main navigation">
+        {navigation.map((item) => <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}><sup>{item.number}</sup>{item.label}</a>)}
+      </nav>
     </header>
+
     <main id="main">
       <section className="hero" id="top">
-        <div className="hero-meta"><span>SOFTWARE / SYSTEMS / CURIOSITY</span><span>PERSONAL PORTFOLIO</span></div>
-        <div className="hero-copy"><p className="eyebrow"><i/> HELLO, I’M SHIVAM</p><h1>Building for<br/><em>what’s next.</em></h1><div className="hero-bottom"><p>Full stack developer interested in the layers<br className="desktop"/> beneath the interface.</p><a className="round-link" href="#work" aria-label="Explore selected work"><ArrowDownRight/></a></div></div>
-        <div className="portrait-stage"><div className="portrait-orbit"/><img className="portrait" src="/assets/shivam-portrait.png" alt="Illustrated portrait of Shivam Patel wearing a dark hoodie and headphones"/><span className="portrait-caption">FIG 01 / SHIVAM PATEL</span><span className="portrait-coordinate">PROFILE / 01</span></div>
-        <div className="hero-index"><span>01 — 07</span><span>SCROLL TO EXPLORE <ArrowDownRight size={14}/></span></div>
+        <div className="hero-grid" aria-hidden="true" />
+        <div className="hero-intro">
+          <p className="eyebrow"><span className="status-light"/> FULL STACK DEVELOPER <span className="eyebrow-divider">/</span> DEVOPS + GEN AI</p>
+          <h1>Curiosity<br/>in <em>motion.</em></h1>
+          <div className="hero-foot">
+            <p>I build useful software and follow the questions that lead underneath it.</p>
+            <a className="circle-arrow" href="#about" aria-label="Scroll to introduction"><ArrowDown/></a>
+          </div>
+        </div>
+        <div className="avatar-wrap" aria-hidden="true"><div className="avatar-coordinate">FIG. 01 <span>PERSONAL AVATAR</span></div>{avatarSceneActive ? <Suspense fallback={<div className="avatar-fallback"><img src="/assets/shivam-avatar-3d.png" alt=""/></div>}><AvatarScene/></Suspense> : <img className="avatar-fallback" src="/assets/shivam-avatar-3d.png" alt=""/>}<div className="avatar-caption"><span>SOFTWARE</span><i/><span>SYSTEMS</span><i/><span>INTELLIGENCE</span></div></div>
+        <img className="sr-only" src="/assets/shivam-avatar-3d.png" alt="3D-styled portrait avatar of Shivam Patel in a black hoodie and headphones" />
+        <div className="hero-bottomline"><span>BASED IN BHOPAL, INDIA</span><span>SCROLL TO EXPLORE <ArrowDownRight size={14}/></span></div>
+        <a className="resume-tab" href={profile.resume} target="_blank" rel="noreferrer">RESUME <ArrowUpRight size={14}/></a>
       </section>
 
-      <section className="about section-pad" id="about"><div className="section-tag"><span>01 / THE ENGINEER</span><span className="rule"/></div><div className="about-layout"><h2>Curious about<br/>the <em>whole stack.</em></h2><div className="about-copy"><p className="lead">Software is more interesting when you understand what’s happening underneath it.</p><p>{profile.intro}</p><div className="perspectives"><div><span>A</span><h3>Build</h3><p>Thoughtful interfaces and useful applications.</p></div><div><span>B</span><h3>Understand</h3><p>Networks, systems, and the tradeoffs behind them.</p></div><div><span>C</span><h3>Explore</h3><p>New ideas across infrastructure and AI.</p></div></div><a className="text-link" href={profile.resume} target="_blank" rel="noreferrer">VIEW RESUME <ArrowUpRight size={16}/></a></div></div></section>
+      <section className="intro section-light" id="about">
+        <div className="section-rail reveal"><span>01 / ABOUT</span><span className="rail-line"/><span>THE ENGINEER</span></div>
+        <div className="intro-layout">
+          <div className="intro-title reveal"><p className="mini-label">A LITTLE CONTEXT</p><h2>I like to know<br/>what’s <em>underneath.</em></h2></div>
+          <div className="intro-copy reveal"><p className="intro-lead">Software gets more interesting when you understand the systems it depends on.</p><p>{profile.intro}</p><div className="intro-signature"><span className="signature-mark">SP</span><span>SHIVAM PATEL<small>FULL STACK DEVELOPER</small></span></div></div>
+        </div>
+        <div className="intro-stripe reveal"><span>BUILD WITH INTENTION</span><span>UNDERSTAND THE SYSTEM</span><span>STAY CURIOUS <ArrowUpRight size={14}/></span></div>
+      </section>
 
-      <section className="work section-pad" id="work"><div className="section-tag"><span>02 / SELECTED WORK</span><span className="rule"/><span>FOUR PROJECTS</span></div><div className="work-heading"><h2>Made to be<br/><em>useful.</em></h2><p>A few directions I’ve been building in — from developer tools to safer digital experiences.</p></div><div className="project-list">{projects.map(p => <article className={`project ${p.accent}`} key={p.no}><a className="project-visual" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name} live project`}><span className="project-mark">{p.mark}</span><span className="visual-caption">SHIVAM PATEL / PROJECT {p.no}</span><span className="visual-stamp"><ArrowUpRight/></span></a><div className="project-info"><div className="project-index">{p.no}<span>{p.kind}</span></div><div className="project-detail"><h3><a href={p.url} target="_blank" rel="noreferrer">{p.name}</a></h3><p>{p.description}</p></div><a className="project-arrow" href={p.url} target="_blank" rel="noreferrer" aria-label={`Visit ${p.name}`}><ArrowUpRight/></a></div></article>)}</div></section>
+      <section className="work section-dark" id="work">
+        <div className="section-rail reveal"><span>02 / SELECTED WORK</span><span className="rail-line"/><span>2024 — 2026</span></div>
+        <div className="work-heading reveal"><div><p className="mini-label">A FEW THINGS I’VE MADE</p><h2>Software with<br/><em>a point of view.</em></h2></div><p className="work-deck">Different problems, different shapes.<br/>Every project starts with something<br/>real to make easier.</p></div>
+        <div className="project-stack">{projects.map((project) => <article className={`project-row project-${project.tone} reveal`} key={project.no}>
+          <a className="project-art" href={project.url} target="_blank" rel="noreferrer" aria-label={`Open ${project.name}`}>
+            <span className="project-art-grid"/><span className="project-art-index">PROJECT {project.no}</span><span className="project-emblem">{project.mark}</span><span className="project-art-ring ring-one"/><span className="project-art-ring ring-two"/><span className="project-launch"><MoveUpRight size={19}/></span>
+          </a>
+          <div className="project-copy"><div className="project-topline"><span>{project.no}</span><span>{project.kind}</span></div><h3>{project.name}</h3><p>{project.description}</p><div className="project-stack-list">{project.stack.map((item) => <span key={item}>{item}</span>)}</div><a className="project-visit" href={project.url} target="_blank" rel="noreferrer">VISIT PROJECT <ArrowUpRight size={15}/></a></div>
+        </article>)}</div>
+      </section>
 
-      <section className="toolkit section-pad" id="toolkit"><div className="section-tag"><span>03 / TECHNICAL ECOSYSTEM</span><span className="rule"/><span>ALWAYS LEARNING</span></div><div className="tool-layout"><div><h2>Tools for<br/><em>the terrain.</em></h2><p className="tool-intro">A working set of technologies and concepts I use, revisit, and keep learning.</p><div className="skill-tabs" role="tablist" aria-label="Skill groups">{skillGroups.map(group => <button role="tab" aria-selected={activeSkills === group.label} className={activeSkills === group.label ? 'selected' : ''} key={group.label} onClick={() => setActiveSkills(group.label)}>{group.label}</button>)}</div></div><div className="skill-panel" role="tabpanel"><div className="skill-panel-top"><span>0{skillGroups.findIndex(g => g.label === activeSkills) + 1} / {activeSkills.toUpperCase()}</span><span>SELECT A DOMAIN</span></div><div className="skill-cloud">{skillGroups.find(g => g.label === activeSkills)?.items.map((item, i) => <span className={i === 0 ? 'skill-featured' : ''} key={item}>{item}</span>)}</div><p className="skill-note">Exploration topics are ongoing learning areas, not claims of professional expertise.</p></div></div></section>
+      <section className="skills-section section-light" id="skills">
+        <div className="section-rail reveal"><span>03 / TOOLKIT</span><span className="rail-line"/><span>LEARN BY BUILDING</span></div>
+        <div className="skills-heading reveal"><div><p className="mini-label">TOOLS I REACH FOR</p><h2>My kind of<br/><em>infrastructure.</em></h2></div><p>From application interfaces to the systems they run on, here’s what I’ve worked with and what I’m learning next.</p></div>
+        <div className="skills-layout">
+          <div className="skills-visual reveal">{skillsSceneActive && <Suspense fallback={null}><SkillScene/></Suspense>}<div className="skills-visual-label"><span>THE STACK IS A SYSTEM</span><span>INTERACT / EXPLORE</span></div><div className="skills-legend"><span><i className="legend-violet"/> APPLICATIONS</span><span><i className="legend-cyan"/> INFRASTRUCTURE</span><span><i className="legend-amber"/> INTELLIGENCE</span></div></div>
+          <div className="skills-content reveal"><div className="skill-switcher" role="tablist" aria-label="Skill categories">{skillGroups.map((group, index) => <button key={group.label} role="tab" aria-selected={activeGroup === index} aria-controls="skills-panel" id={`skill-tab-${index}`} onClick={() => setActiveGroup(index)}>{group.label}<span>0{index + 1}</span></button>)}</div>
+            <div className="skills-panel" id="skills-panel" role="tabpanel" aria-labelledby={`skill-tab-${activeGroup}`} key={activeGroup}><div className="skills-panel-heading"><span>{skillGroups[activeGroup].kicker}</span><span>{String(skillGroups[activeGroup].skills.length).padStart(2, '0')} SKILLS</span></div><div className="skill-cloud">{skillGroups[activeGroup].skills.map((skill, index) => <span className={index < 3 ? 'skill-chip skill-chip-lead' : 'skill-chip'} key={skill} style={{ '--skill-order': index } as React.CSSProperties}>{skill}</span>)}</div><p className="skills-footnote">The full-stack list is drawn from my resume. DevOps and AI topics are areas I’m developing further.</p></div>
+          </div>
+        </div>
+      </section>
 
-      <section className="beyond section-pad" id="beyond"><div className="section-tag"><span>04 / BEYOND CODE</span><span className="rule"/><span>OPEN QUESTIONS</span></div><div className="beyond-layout"><h2>Curiosity doesn’t<br/>stop at the <em>application<br/>layer.</em></h2><div className="beyond-copy"><p className="lead">I like finding the mechanisms behind the abstractions.</p><p>How do distributed systems stay reliable? What does a network make possible — and where does it get in the way? How can generative AI fit into software responsibly?</p><div className="topic-list"><span>01 <b>Distributed systems</b></span><span>02 <b>Computer networking</b></span><span>03 <b>Cloud infrastructure</b></span><span>04 <b>Generative AI</b></span></div></div></div></section>
+      <section className="explore section-dark" id="explore">
+        <div className="section-rail reveal"><span>04 / BEYOND CODE</span><span className="rail-line"/><span>OPEN QUESTIONS</span></div>
+        <div className="explore-heading reveal"><p className="mini-label">CURIOSITY DOESN’T STOP AT THE APPLICATION LAYER</p><h2>There’s always<br/>another <em>layer.</em></h2><p className="explore-deck">I’m interested in the quiet machinery behind the products we use: how systems communicate, where they fail, and how intelligence can make them more useful.</p></div>
+        <div className="explore-list">{explorations.map((item) => <div className="explore-item reveal" key={item.index}><span className="explore-index">{item.index}</span><h3>{item.name}</h3><p>{item.note}</p><span className="explore-arrow"><ArrowUpRight size={18}/></span></div>)}</div>
+        <div className="explore-endnote reveal"><span>KEEP ASKING WHY.</span><span>KEEP BUILDING WHAT’S USEFUL. <span className="endnote-star">✳</span></span></div>
+      </section>
 
-      <section className="contact section-pad" id="contact"><div className="section-tag"><span>05 / ESTABLISH CONNECTION</span><span className="rule"/><span>YOUR TURN</span></div><p className="eyebrow"><i/> OPEN TO GOOD CONVERSATIONS</p><h2>Have something<br/>interesting <em>in mind?</em></h2><a className="contact-link" href={profile.linkedin} target="_blank" rel="noreferrer">LET’S TALK <ArrowUpRight/></a><div className="contact-foot"><span>SHIVAM PATEL<br/>FULL STACK DEVELOPER</span><div className="social-links"><a href={profile.github} target="_blank" rel="noreferrer">GITHUB <ArrowUpRight size={14}/></a><a href={profile.linkedin} target="_blank" rel="noreferrer">LINKEDIN <ArrowUpRight size={14}/></a><a href={profile.resume} target="_blank" rel="noreferrer">RESUME <ArrowUpRight size={14}/></a><a href="#top">BACK TO TOP <ArrowRight size={14}/></a></div><span>© {new Date().getFullYear()}<br/>BUILT WITH CURIOSITY.</span></div></section>
+      <section className="contact-section" id="contact">
+        <div className="section-rail reveal"><span>05 / SAY HELLO</span><span className="rail-line"/><span>OPEN CHANNEL</span></div>
+        <div className="contact-main reveal"><p className="mini-label">GOOD IDEAS START WITH A CONVERSATION</p><h2>Let’s make<br/>something <em>matter.</em></h2><p className="contact-copy">Have a project, a question, or a problem worth thinking through? I’m one message away.</p><a className="whatsapp-cta" href={profile.whatsapp} target="_blank" rel="noreferrer"><span className="whatsapp-icon">↗</span><span>MESSAGE ME ON WHATSAPP<small>+91 81036 58140 · Usually the quickest way to reach me</small></span><ArrowUpRight className="cta-arrow"/></a></div>
+        <footer className="site-footer"><a className="footer-name" href="#top">SHIVAM PATEL<span>FULL STACK DEVELOPER</span></a><div className="footer-links"><a href={`mailto:${profile.email}`}>EMAIL <ArrowUpRight size={13}/></a><a href={profile.linkedin} target="_blank" rel="noreferrer">LINKEDIN <ArrowUpRight size={13}/></a><a href={profile.github} target="_blank" rel="noreferrer">GITHUB <ArrowUpRight size={13}/></a><a href={profile.resume} target="_blank" rel="noreferrer">RESUME <ArrowUpRight size={13}/></a><a href="#top">BACK TO TOP <ArrowUpRight size={13}/></a></div><span className="footer-year">© {new Date().getFullYear()}<br/>MADE WITH CURIOSITY.</span></footer>
+      </section>
     </main>
   </>
 }

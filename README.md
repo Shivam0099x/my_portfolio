@@ -1,6 +1,6 @@
 # Shivam Patel — portfolio
 
-An editorial, responsive portfolio built with React, TypeScript, and Vite. It presents Shivam's work, interests, skills, and supplied portrait with a lightweight CSS illustration system.
+An editorial, responsive portfolio built with React, TypeScript, Vite, Three.js, and React Three Fiber. It presents Shivam's work, interests, resume skills, and a generated 3D-styled avatar with interactive WebGL scenes.
 
 ## Local setup
 
@@ -13,8 +13,10 @@ Create a production build with `npm run build`, then preview it with `npm run pr
 
 ## Content and assets
 
-- Personal links and project descriptions live in `src/data/profile.ts`.
-- The supplied portrait is `public/assets/shivam-portrait.png`. Replace that file to update the hero portrait.
+- Personal links, phone, project details, and skill groups live in `src/data/profile.ts`.
+- The generated avatar is `public/assets/shivam-avatar-3d.png`; the original portrait reference is `public/assets/shivam-portrait.png`.
+- `src/AvatarScene.tsx` renders the avatar artwork in a pointer-reactive Three.js scene. `src/SkillScene.tsx` renders a 3D node network when the skills section enters view.
+- Scroll reveals, skill-chip motion, responsive layouts, and reduced-motion handling are defined in `src/App.tsx` and `src/styles.css`.
 - The Resume link points to the Google Drive URL supplied by Shivam.
 - Project names and live URLs were supplied by Shivam. Add verified repository URLs, screenshots, and implementation details to the data file when available.
 
@@ -24,4 +26,4 @@ The static Vite output in `dist/` can be deployed to Vercel or another static ho
 
 ## Current limitations
 
-The hero uses the supplied portrait as a static image; it is not a rigged 3D avatar. Project descriptions remain intentionally high level until their repositories or documentation are available. The app does not currently include WebGL, GSAP, Framer Motion, Locomotive Scroll, or automated browser tests.
+The avatar is a generated 3D-styled character render displayed in an interactive WebGL scene; it is not a rigged GLB model. DevOps and AI skill topics are grouped as areas being developed further. Project descriptions use resume-backed details where available and otherwise stay high level. GSAP, Framer Motion, Locomotive Scroll, and automated browser tests are not currently configured.
